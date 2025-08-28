@@ -50,7 +50,7 @@ LIB_SRCS := $(wildcard src/brick_game/tetris/*.c src/brick_game/tetris/game/*.c)
 LIB_OBJS = $(LIB_SRCS:%.c=$(OBJ_DIR)/%.o) 
 
 BIN_SRCS := $(wildcard src/gui/cli/*.c)
-BIN_OBJS = $(BIN_SRCS:%.c=$(OBJ_DIR)/%.o) 
+BIN_OBJS = $(BIN_SRCS:%.c=$(OBJ_DIR)/%.o) $(OBJ_DIR)/bad.apple.o
 
 TEST_SRCS := $(wildcard src/brick_game/tetris/test/*.c)
 TEST_OBJS = $(TEST_SRCS:%.c=$(OBJ_DIR)/%.o)
@@ -143,6 +143,10 @@ $(OUT_DIR)/test: $(TEST_OBJS) $(OUT_DIR)/$(LIB)
 
 $(OUT_DIR)/$(LIB): $(LIB_OBJS)
 	ar rcs $@ $^
+
+$(OBJ_DIR)/bad.apple.o: src/bad.apple
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -xc -c '$<' -o '$@'
 
 # object files depend on the Makefile 
 # so all of them rebuild when the Makefile changes

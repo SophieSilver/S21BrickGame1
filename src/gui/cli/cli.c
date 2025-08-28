@@ -4,11 +4,14 @@
 #include <stdlib.h>
 #include <threads.h>
 #include <time.h>
+#include <stddef.h>
 
+#include "apple.h"
 #include "view.h"
 
 /// How many milliseconds a frame lasts
 #define FRAME_MS ((long)50)
+#define APPLE_FRAME_MS ((long)33)
 
 CliController cli_controller_create(void) {
     CliController controller = {
@@ -28,10 +31,10 @@ void cli_controller_destroy(CliController controller) {
     game_instance_destroy(controller.game_instance);
 }
 
-static inline void wait_for_frame(void) {
+static inline void wait_for_frame(long milliseconds) {
     struct timespec t = {
         .tv_sec = 0,
-        .tv_nsec = FRAME_MS * 1000000,
+        .tv_nsec = milliseconds * 1000000,
     };
     thrd_sleep(&t, NULL);
 }
@@ -68,9 +71,28 @@ static inline void get_inputs(CliController *controller) {
 
 void cli_controller_run_main_loop(CliController *controller) {
     while (controller->running) {
-        wait_for_frame();
+        wait_for_frame(FRAME_MS);
         get_inputs(controller);
         controller->game_info = update_current_state(controller->game_instance);
+
+        if (controller->game_info.score > 0) {
+            size_t frame = 0;
+            while (controller->running) {
+                wait_for_frame(APPLE_FRAME_MS);
+                // we still wanna exit on q so we kinda emulate that
+                controller->game_info.status = GAME_STATUS_START;
+                get_inputs(controller);
+
+                draw_bad_apple_frame(frame);
+
+                frame += 1;
+                if (frame >= bad_apple_frames_len) {
+                    frame = bad_apple_frames_len - 1;
+                }
+            }
+            break;
+        }
+
         cli_view_update(&controller->view, controller->game_info);
     }
 }
